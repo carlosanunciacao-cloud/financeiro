@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <!-- Otimizações para iOS / Safari -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Financeiro">
+
+<!-- Ícone personalizado para a tela de início do iPhone -->
+<link rel="apple-touch-icon" href="https://img.icons8.com/ios-filled/180/0071e3/wallet.png">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Financeiro</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    
+    :root {
+      --apple-bg: #f5f5f7;
+      --apple-card: #ffffff;
+      --apple-text: #1d1d1f;
+      --apple-subtext: #86868b;
+      --apple-border: #e5e5e7;
+      --apple-radius: 18px;
+    }
+
+    body {
+      background-color: var(--apple-bg);
+      color: var(--apple-text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      padding-top: 30px;
+      padding-bottom: 50px;
+    }
+
+    .card-apple {
+      background-color: var(--apple-card);
+      border-radius: var(--apple-radius);
+      border: 1px solid var(--apple-border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+      padding: 24px;
+    }
+
+    .card-title-sm {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--apple-subtext);
+      margin-bottom: 8px;
+    }
+
+    .card-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+    }
+
+    .badge-receita {
+      background-color: #e6f4ea;
+      color: #137333;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+
+    .badge-despesa {
+      background-color: #fce8e6;
+      color: #c5221f;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+
+    .badge-terceiros {
+      background-color: #fef7e0;
+      color: #b06000;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+
+    .badge-cat {
+      background-color: #f1f3f4;
+      color: #5f6368;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+    }
+
+    .text-terceiros {
+      color: #d97706 !important;
+    }
+
+    .form-control, .form-select {
+      border-radius: 12px;
+      border: 1px solid var(--apple-border);
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      background-color: #fbfbfd;
+    }
+
+    .form-control:focus, .form-select:focus {
+      background-color: #ffffff;
+      border-color: #0071e3;
+      box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.15);
+    }
+
+    .btn-apple {
+      background-color: #0071e3;
+      color: #ffffff;
+      border-radius: 12px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border: none;
+      transition: background-color 0.2s ease;
+    }
+
+    .btn-apple:hover {
+      background-color: #0077ed;
+      color: #ffffff;
+    }
+
+    .table th {
+      color: var(--apple-subtext);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--apple-border);
+      padding-bottom: 12px;
+    }
+
+    .table td {
+      padding: 14px 8px;
+      vertical-align: middle;
+      border-bottom: 1px solid #f2f2f5;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container my-4">
+    <!-- Cabeçalho e Seletor de Período -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+      <div>
+        <h1 class="fw-bold mb-1" style="font-size: 1.8rem;">Painel Financeiro</h1>
+        <p class="mb-0" style="color: var(--apple-subtext);">Visão geral de receitas, despesas pessoais e gastos de terceiros</p>
+      </div>
+
+      <div class="card-apple p-2 d-flex align-items-center gap-2 flex-wrap">
+        <label for="filtroMes" class="card-title-sm mb-0 ms-2 text-nowrap">MÊS DE REFERÊNCIA:</label>
+        <input type="month" id="filtroMes" class="form-control form-control-sm w-auto">
+        <button type="button" id="btnVerTodos" class="btn btn-outline-secondary btn-sm rounded-3">Ver Todos</button>
+      </div>
+    </div>
+
+    <!-- Cards de Totais -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="card-apple">
+          <div class="card-title-sm">RECEITAS</div>
+          <div id="totalReceitas" class="card-value text-success">R$ 0,00</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card-apple">
+          <div class="card-title-sm">DESPESAS PESSOAIS</div>
+          <div id="totalDespesas" class="card-value text-danger">R$ 0,00</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card-apple">
+          <div class="card-title-sm">GASTOS TERCEIROS</div>
+          <div id="totalTerceiros" class="card-value text-terceiros">R$ 0,00</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card-apple">
+          <div class="card-title-sm">SALDO PESSOAL</div>
+          <div id="totalSaldo" class="card-value">R$ 0,00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Conteúdo Principal: Formulário + Tabela -->
+    <div class="row g-4">
+      <!-- Formulário de Novo Lançamento -->
+      <div class="col-lg-4">
+        <div class="card-apple">
+          <h5 class="fw-bold mb-3">Novo Lançamento</h5>
+          <form id="formFinanceiro" class="d-flex flex-column gap-3">
+            <div>
+              <label for="data" class="card-title-sm">DATA</label>
+              <input type="date" id="data" class="form-control" required>
+            </div>
+
+            <div class="row g-2">
+              <div class="col-6">
+                <label for="tipo" class="card-title-sm">TIPO</label>
+                <select id="tipo" class="form-select" required>
+                  <option value="Receita">Receita</option>
+                  <option value="Despesa" selected>Despesa</option>
+                  <option value="Gastos Terceiros">Gastos Terceiros</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label for="valor" class="card-title-sm">VALOR BRUTO (R$)</label>
+                <input type="text" id="valor" class="form-control" placeholder="0,00" required>
+              </div>
+            </div>
+
+            <div>
+              <label for="categoria" class="card-title-sm">CATEGORIA</label>
+              <select id="categoria" class="form-select" required>
+                <option value="">Selecione uma categoria...</option>
+              </select>
+            </div>
+
+            <div id="grupoParcelas" class="d-none">
+              <label for="numParcelas" class="card-title-sm text-primary">EM QUANTAS PARCELAS O VALOR FOI DIVIDIDO?</label>
+              <input type="number" id="numParcelas" class="form-control border-primary" min="2" max="72" value="2">
+            </div>
+
+            <div>
+              <label for="descricao" class="card-title-sm">DESCRIÇÃO</label>
+              <input type="text" id="descricao" class="form-control" placeholder="Ex: Salário, Mercado, Luz..." required>
+            </div>
+
+            <button type="submit" id="btnSalvar" class="btn btn-apple w-100 mt-2">Salvar Registro</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Tabela do Histórico Recente sem a coluna Confirmar -->
+      <div class="col-lg-8">
+        <div class="card-apple">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
+            <h5 class="fw-bold mb-0">Histórico Recente</h5>
+            <span id="labelPeriodo" class="badge bg-light text-dark border">Carregando...</span>
+          </div>
+
+          <!-- Barra de Filtros -->
+          <div class="row g-2 mb-3">
+            <div class="col-12 col-md-4">
+              <input type="text" id="filtroBusca" class="form-control form-control-sm" placeholder="🔍 Buscar descrição...">
+            </div>
+            <div class="col-6 col-md-4">
+              <select id="filtroTipoTabela" class="form-select form-select-sm">
+                <option value="">Todos os Tipos</option>
+                <option value="Receita">Receitas</option>
+                <option value="Despesa">Despesas</option>
+                <option value="Gastos Terceiros">Gastos Terceiros</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-4">
+              <select id="filtroCatTabela" class="form-select form-select-sm">
+                <option value="">Todas as Categorias</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive" style="max-height: 520px; overflow-y: auto;">
+            <table class="table table-borderless align-middle mb-0">
+              <thead>
+                <tr>
+                  <th style="width: 15%;">DATA</th>
+                  <th style="width: 35%;">DESCRIÇÃO</th>
+                  <th style="width: 20%;">CATEGORIA</th>
+                  <th style="width: 15%;">TIPO</th>
+                  <th style="width: 15%;" class="text-end">VALOR</th>
+                </tr>
+              </thead>
+              <tbody id="tabelaCorpo">
+                <tr>
+                  <td colspan="5" class="text-center text-muted py-4">Carregando lançamentos...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
