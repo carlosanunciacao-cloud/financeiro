@@ -43,7 +43,6 @@ window.addEventListener('DOMContentLoaded', () => {
   if (fTipo) fTipo.addEventListener('change', aplicarFiltroMes);
   if (fCat) fCat.addEventListener('change', aplicarFiltroMes);
 
-  // Evento delegado para exclusão de lançamentos
   const tbody = document.getElementById('tabelaCorpo');
   if (tbody) {
     tbody.addEventListener('click', async (e) => {
@@ -286,10 +285,11 @@ async function carregarDados() {
   }
 
   try {
-    const res = await fetch(API_URL);
+    // Adiciona timestamp para evitar cache do Safari/iPhone
+    const res = await fetch(`${API_URL}?t=${Date.now()}`);
     const dados = await res.json();
     
-    const dadosCorrigidos = (dados || []).map(item => {
+    const dadosCorrigidos = (dados || []).map((item, idx) => {
       let tipo = (item.tipo || '').toString().trim();
       let data = item.data || '';
       let competencia = item.competencia || '';
@@ -339,6 +339,7 @@ async function carregarDados() {
       });
 
       return {
+        linhaPlanilha: item.linhaPlanilha || (idx + 2),
         id: item.id || '',
         tipo: tipo,
         descricao: descricao,
@@ -534,26 +535,27 @@ async function excluirLancamento(item, botaoElem) {
   botaoElem.disabled = true;
   botaoElem.style.opacity = '0.4';
 
-  const payload = {
+  const queryParams = new URLSearchParams({
     acao: "excluir",
-    id: item.id,
-    descricao: item.descricao,
-    valor: item.valor,
-    categoria: item.categoria,
-    excluirSerie: excluirSerie
-  };
+    linhaPlanilha: item.linhaPlanilha || "",
+    id: item.id || "",
+    descricao: item.descricao || "",
+    excluirSerie: excluirSerie ? "true" : "false",
+    t: Date.now()
+  });
 
   try {
-    await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
+    const res = await fetch(`${API_URL}?${queryParams.toString()}`);
+    const resultado = await res.json();
+
+    if (!resultado.success || resultado.apagadas === 0) {
+      alert(`Não foi possível apagar na planilha.\nDetalhe: ${resultado.error || 'Linha não localizada'}`);
+    }
 
     await carregarDados();
   } catch (error) {
     console.error('Erro ao excluir:', error);
-    alert('Erro ao tentar excluir o registo.');
+    alert('Erro de conexão ao tentar excluir o registo.');
     botaoElem.disabled = false;
     botaoElem.style.opacity = '1';
   }
