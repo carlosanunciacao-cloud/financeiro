@@ -1,4 +1,4 @@
-const API_URL = "https://script.google.com/macros/s/AKfycbwFLCaDxWu8VqSqc3kqvyQ7fEqbb8rmnIdxOWOu8HbUy8dUXLW9nprUx1w7l47FJ28wKQ/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwotYvPIjHnZ4eg4varxudIp-dHpSFk7VUm_CimMs1Rv32PiL82LNwEdYSKVLt9W_Y2pw/exec";
 
 let todosOsLancamentos = [];
 let lancamentosExibicaoAtual = [];
@@ -538,6 +538,8 @@ async function excluirLancamento(item, botaoElem) {
     acao: "excluir",
     id: item.id,
     descricao: item.descricao,
+    valor: item.valor,
+    categoria: item.categoria,
     excluirSerie: excluirSerie
   };
 
