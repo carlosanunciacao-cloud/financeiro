@@ -1,21 +1,18 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <!-- Otimizações para iOS / Safari -->
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Financeiro">
-
-<!-- Ícone personalizado para a tela de início do iPhone -->
-<link rel="apple-touch-icon" href="https://img.icons8.com/ios-filled/180/0071e3/wallet.png">
-
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Painel Financeiro</title>
+
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Financeiro">
+  <link rel="apple-touch-icon" href="https://img.icons8.com/ios-filled/180/0071e3/wallet.png">
+
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    
     :root {
       --apple-bg: #f5f5f7;
       --apple-card: #ffffff;
@@ -29,8 +26,9 @@
       background-color: var(--apple-bg);
       color: var(--apple-text);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      padding-top: 30px;
+      padding-top: 20px;
       padding-bottom: 50px;
+      -webkit-tap-highlight-color: transparent;
     }
 
     .card-apple {
@@ -113,7 +111,7 @@
       color: #ffffff;
       border-radius: 12px;
       font-weight: 600;
-      padding: 10px 18px;
+      padding: 12px 18px;
       border: none;
       transition: background-color 0.2s ease;
     }
@@ -121,6 +119,21 @@
     .btn-apple:hover {
       background-color: #0077ed;
       color: #ffffff;
+    }
+
+    .btn-excluir {
+      background: transparent;
+      border: none;
+      color: #b0b0b5;
+      padding: 6px 8px;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .btn-excluir:hover {
+      background-color: #fce8e6;
+      color: #c5221f;
     }
 
     .table th {
@@ -141,7 +154,7 @@
 </head>
 <body>
 
-  <div class="container my-4">
+  <div class="container my-3">
     <!-- Cabeçalho e Seletor de Período -->
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
       <div>
@@ -220,7 +233,7 @@
 
             <div id="grupoParcelas" class="d-none">
               <label for="numParcelas" class="card-title-sm text-primary">EM QUANTAS PARCELAS O VALOR FOI DIVIDIDO?</label>
-              <input type="number" id="numParcelas" class="form-control border-primary" min="2" max="72" value="2">
+              <input type="number" id="numParcelas" class="form-control border-primary" min="2" value="2">
             </div>
 
             <div>
@@ -233,7 +246,7 @@
         </div>
       </div>
 
-      <!-- Tabela do Histórico Recente sem a coluna Confirmar -->
+      <!-- Tabela do Histórico Recente com Filtros e Botão Excluir -->
       <div class="col-lg-8">
         <div class="card-apple">
           <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
@@ -265,16 +278,17 @@
             <table class="table table-borderless align-middle mb-0">
               <thead>
                 <tr>
-                  <th style="width: 15%;">DATA</th>
-                  <th style="width: 35%;">DESCRIÇÃO</th>
-                  <th style="width: 20%;">CATEGORIA</th>
-                  <th style="width: 15%;">TIPO</th>
+                  <th style="width: 14%;">DATA</th>
+                  <th style="width: 32%;">DESCRIÇÃO</th>
+                  <th style="width: 19%;">CATEGORIA</th>
+                  <th style="width: 14%;">TIPO</th>
                   <th style="width: 15%;" class="text-end">VALOR</th>
+                  <th style="width: 6%;" class="text-center"></th>
                 </tr>
               </thead>
               <tbody id="tabelaCorpo">
                 <tr>
-                  <td colspan="5" class="text-center text-muted py-4">Carregando lançamentos...</td>
+                  <td colspan="6" class="text-center text-muted py-4">Carregando lançamentos...</td>
                 </tr>
               </tbody>
             </table>

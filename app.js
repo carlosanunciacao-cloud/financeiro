@@ -1,6 +1,7 @@
 const API_URL = "https://script.google.com/macros/s/AKfycbwFLCaDxWu8VqSqc3kqvyQ7fEqbb8rmnIdxOWOu8HbUy8dUXLW9nprUx1w7l47FJ28wKQ/exec";
 
 let todosOsLancamentos = [];
+let lancamentosExibicaoAtual = [];
 
 const MESES_MAP = {
   'jan': '01', 'fev': '02', 'mar': '03', 'abr': '04', 'mai': '05', 'jun': '06',
@@ -41,6 +42,21 @@ window.addEventListener('DOMContentLoaded', () => {
   if (fBusca) fBusca.addEventListener('input', aplicarFiltroMes);
   if (fTipo) fTipo.addEventListener('change', aplicarFiltroMes);
   if (fCat) fCat.addEventListener('change', aplicarFiltroMes);
+
+  // Evento delegado para exclusão de lançamentos
+  const tbody = document.getElementById('tabelaCorpo');
+  if (tbody) {
+    tbody.addEventListener('click', async (e) => {
+      const btnExcluir = e.target.closest('.btn-excluir');
+      if (btnExcluir) {
+        const index = btnExcluir.getAttribute('data-index');
+        const item = lancamentosExibicaoAtual[index];
+        if (item) {
+          await excluirLancamento(item, btnExcluir);
+        }
+      }
+    });
+  }
 
   carregarDados();
 });
@@ -130,6 +146,11 @@ function extrairDataDeTexto(texto) {
   if (!texto || ehTextoReservado(texto)) return null;
   const str = texto.toString().trim();
 
+  const mISOFull = str.match(/^(\d{4})-(\d{2})-(\d{2})T/);
+  if (mISOFull) {
+    return { dia: mISOFull[3], mes: mISOFull[2], ano: mISOFull[1], formato: `${mISOFull[3]}/${mISOFull[2]}/${mISOFull[1]}` };
+  }
+
   const mBR = str.match(/\b([0-2]?\d|3[01])[\/\.-](0?\d|1[02])[\/\.-](\d{2,4})\b/);
   if (mBR) {
     const dia = mBR[1].padStart(2, '0');
@@ -161,13 +182,9 @@ function extrairDataExibicaoReal(item) {
   if (dtD && dtD.dia !== '01') return dtD.formato;
   if (dtC && dtC.dia !== '01') return dtC.formato;
 
-  const matchID = idStr.match(/20\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])/);
+  const matchID = idStr.match(/(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])/);
   if (matchID) {
-    const idFull = matchID[0];
-    const ano = idFull.substring(0, 4);
-    const mes = idFull.substring(4, 6);
-    const dia = idFull.substring(6, 8);
-    return `${dia}/${mes}/${ano}`;
+    return `${matchID[3]}/${matchID[2]}/${matchID[1]}`;
   }
 
   if (dtD) return dtD.formato;
@@ -177,6 +194,23 @@ function extrairDataExibicaoReal(item) {
   if (cStr && !ehTextoReservado(cStr) && !cStr.match(/^\d+$/)) return cStr;
 
   return '-';
+}
+
+function projetarDataVencimento(dataOriginalBR, mesAnoFiltro) {
+  if (!mesAnoFiltro || !dataOriginalBR || !dataOriginalBR.includes('/')) {
+    return dataOriginalBR;
+  }
+  const partes = dataOriginalBR.split('/');
+  if (partes.length !== 3) return dataOriginalBR;
+
+  const diaOriginal = parseInt(partes[0], 10);
+  const [anoFiltro, mesFiltro] = mesAnoFiltro.split('-').map(Number);
+
+  const ultimoDiaDoMes = new Date(anoFiltro, mesFiltro, 0).getDate();
+  const diaAjustado = String(Math.min(diaOriginal, ultimoDiaDoMes)).padStart(2, '0');
+  const mesAjustado = String(mesFiltro).padStart(2, '0');
+
+  return `${diaAjustado}/${mesAjustado}/${anoFiltro}`;
 }
 
 function extrairInfoParcelamento(item) {
@@ -196,7 +230,7 @@ function extrairInfoParcelamento(item) {
       const pInit = partes[0];
       const pTot = partes[1];
       
-      if (pInit > 0 && pTot > 1 && pInit <= pTot && pTot <= 72) {
+      if (pInit > 0 && pTot > 1 && pInit <= pTot && pTot <= 120) {
         return { parcelaInicial: pInit, totalParcelas: pTot };
       }
     }
@@ -219,17 +253,10 @@ function parseValor(valor) {
 
 function extrairAnoMes(strData, strComp) {
   const textoCombinado = `${strData || ''} ${strComp || ''}`.toLowerCase();
-
-  for (let key in MESES_MAP) {
-    if (textoCombinado.includes(key)) {
-      const anoMatch = textoCombinado.match(/\d{4}/) || textoCombinado.match(/\d{2}/);
-      let ano = anoMatch ? (anoMatch[0].length === 2 ? '20' + anoMatch[0] : anoMatch[0]) : '2026';
-      return `${ano}-${MESES_MAP[key]}`;
-    }
-  }
+  const anoAtualFallback = String(new Date().getFullYear());
 
   let isoMatch = textoCombinado.match(/(\d{4})[-/](\d{1,2})/);
-  if (isoMatch && parseInt(isoMatch[2]) <= 12) {
+  if (isoMatch && parseInt(isoMatch[2], 10) >= 1 && parseInt(isoMatch[2], 10) <= 12) {
     return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}`;
   }
 
@@ -240,13 +267,22 @@ function extrairAnoMes(strData, strComp) {
     return `${ano}-${mes}`;
   }
 
-  return '2026-10';
+  for (let key in MESES_MAP) {
+    if (textoCombinado.includes(key)) {
+      const anoMatch = textoCombinado.match(/\b(20\d{2})\b/) || textoCombinado.match(/\b(\d{2})\b/);
+      let ano = anoMatch ? (anoMatch[1].length === 2 ? '20' + anoMatch[1] : anoMatch[1]) : anoAtualFallback;
+      return `${ano}-${MESES_MAP[key]}`;
+    }
+  }
+
+  const hoje = new Date();
+  return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
 }
 
 async function carregarDados() {
   const tbody = document.getElementById('tabelaCorpo');
   if (tbody) {
-    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Carregando lançamentos...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Carregando lançamentos...</td></tr>';
   }
 
   try {
@@ -303,6 +339,7 @@ async function carregarDados() {
       });
 
       return {
+        id: item.id || '',
         tipo: tipo,
         descricao: descricao,
         categoria: categoria,
@@ -321,7 +358,7 @@ async function carregarDados() {
   } catch (error) {
     console.error('Erro ao buscar dados:', error);
     if (tbody) {
-      tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">Erro ao carregar dados da planilha.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-4">Erro ao carregar dados da planilha.</td></tr>';
     }
   }
 }
@@ -366,6 +403,11 @@ function aplicarFiltroMes() {
     if (fBuscaVal && !item.descricao.toLowerCase().includes(fBuscaVal)) return;
 
     let itemExibicao = { ...item };
+    
+    if (item.isRecorrente && mesSelecionado) {
+      itemExibicao.dataExibicao = projetarDataVencimento(item.dataExibicao, mesSelecionado);
+    }
+
     if (item.infoParcela) {
       itemExibicao.parcelaExibicao = `${item.infoParcela.parcelaInicial}/${item.infoParcela.totalParcelas}`;
     }
@@ -383,6 +425,7 @@ function aplicarFiltroMes() {
     labelPeriodo.innerText = 'Todos os lançamentos';
   }
 
+  lancamentosExibicaoAtual = dadosFiltrados;
   renderizarTabela(dadosFiltrados);
 }
 
@@ -393,7 +436,7 @@ function renderizarTabela(dados) {
   tbody.innerHTML = '';
 
   if (!dados || dados.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Nenhum lançamento encontrado para os filtros selecionados.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Nenhum lançamento encontrado para os filtros selecionados.</td></tr>';
     document.getElementById('totalReceitas').innerText = 'R$ 0,00';
     document.getElementById('totalDespesas').innerText = 'R$ 0,00';
     document.getElementById('totalTerceiros').innerText = 'R$ 0,00';
@@ -405,7 +448,7 @@ function renderizarTabela(dados) {
   let despPessoais = 0;
   let despTerceiros = 0;
 
-  dados.forEach(item => {
+  dados.forEach((item, index) => {
     const val = item.valor;
     const tipoLower = item.tipo.toLowerCase();
     const catLower = item.categoria.toLowerCase();
@@ -445,6 +488,14 @@ function renderizarTabela(dados) {
       <td><span class="badge-cat">${item.categoria || '-'}</span></td>
       <td><span class="${badgeClasse}">${tipoExibido}</span></td>
       <td class="text-end ${valorClasse}">${valorFormatted}</td>
+      <td class="text-center">
+        <button type="button" class="btn-excluir" data-index="${index}" title="Excluir lançamento">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+            <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+          </svg>
+        </button>
+      </td>
     `;
     tbody.appendChild(tr);
   });
@@ -455,6 +506,55 @@ function renderizarTabela(dados) {
   document.getElementById('totalDespesas').innerText = despPessoais.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   document.getElementById('totalTerceiros').innerText = despTerceiros.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   document.getElementById('totalSaldo').innerText = saldoPessoal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+async function excluirLancamento(item, botaoElem) {
+  let excluirSerie = false;
+
+  if (item.isRecorrente) {
+    const confirmaFixo = confirm(
+      `Encerrar cobrança recorrente/fixa "${item.descricao}"?\n\nIsso removerá este lançamento da planilha e interromperá as cobranças nos meses futuros.`
+    );
+    if (!confirmaFixo) return;
+  } else if (item.infoParcela) {
+    const escolha = confirm(
+      `Este item é parcelado (${item.parcelaExibicao}).\n\nClique em OK para excluir TODAS as ${item.infoParcela.totalParcelas} parcelas de "${item.descricao}".\nClique em CANCELAR para escolher apagar apenas esta parcela.`
+    );
+    if (escolha) {
+      excluirSerie = true;
+    } else {
+      const apenasEsta = confirm(`Deseja excluir APENAS esta parcela (${item.parcelaExibicao})?`);
+      if (!apenasEsta) return;
+    }
+  } else {
+    const confirmaSimples = confirm(`Deseja excluir o lançamento "${item.descricao}"?`);
+    if (!confirmaSimples) return;
+  }
+
+  botaoElem.disabled = true;
+  botaoElem.style.opacity = '0.4';
+
+  const payload = {
+    acao: "excluir",
+    id: item.id,
+    descricao: item.descricao,
+    excluirSerie: excluirSerie
+  };
+
+  try {
+    await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+
+    await carregarDados();
+  } catch (error) {
+    console.error('Erro ao excluir:', error);
+    alert('Erro ao tentar excluir o registo.');
+    botaoElem.disabled = false;
+    botaoElem.style.opacity = '1';
+  }
 }
 
 document.getElementById('formFinanceiro').addEventListener('submit', async function(e) {
